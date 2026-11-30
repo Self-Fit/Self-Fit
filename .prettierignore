@@ -1,0 +1,12 @@
+# 생성되거나 원본 그대로 보존해야 하는 파일
+node_modules/
+frontend/dist/
+backend/generated/
+frontend/src/design-templates.json
+frontend/src/design-icons.json
+docs/
+output/
+outputs/
+*.md
+package-lock.json
+backend/prisma/migrations/

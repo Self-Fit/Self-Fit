@@ -1,15 +1,20 @@
 // Screens import the challenge API from here only. VITE_CHALLENGE_API=mock swaps in the
 // in-memory mock; the flag is replaced at build time, so production bundles never include it.
 export const usingMock = import.meta.env.VITE_CHALLENGE_API === 'mock';
-const client = () => usingMock ? import('./api.mock.js') : import('./api.js');
-const call = name => async (...args) => (await client())[name](...args);
+const client = () => (usingMock ? import('./api.mock.js') : import('./api.js'));
+const call =
+  name =>
+  async (...args) =>
+    (await client())[name](...args);
 // Screens that only read challenges (the teacher's challenge selector) reload when one changes.
 export const CHALLENGES_CHANGED = 'self-fit:challenges-changed';
-const change = name => async (...args) => {
-  const result = await call(name)(...args);
-  window.dispatchEvent(new Event(CHALLENGES_CHANGED));
-  return result;
-};
+const change =
+  name =>
+  async (...args) => {
+    const result = await call(name)(...args);
+    window.dispatchEvent(new Event(CHALLENGES_CHANGED));
+    return result;
+  };
 
 export const listChallenges = call('listChallenges');
 export const createChallenge = change('createChallenge');
