@@ -38,7 +38,7 @@ VITE_CHALLENGE_API=mock npm run dev --workspace frontend   # 챌린지 화면을
 - 통합 테스트는 `_test`로 끝나는 DB에 임시 스키마를 만들어 쓰고 지운다. 운영 DB에 테스트 데이터를 넣지 않는다.
 
 ## 4. 코드 규칙
-- ESM, Node 22+, TypeScript 없음. 기존 파일의 밀도 높은 한 줄 스타일을 따르되 새 모듈은 읽기 쉬운 쪽을 택해도 된다. 세미콜론·작은따옴표 유지.
+- ESM, Node 22+, TypeScript 없음. 코드 모양은 Prettier가 정한다(`.prettierrc.json`). 커밋 전에 `npm run format`을 실행하고, `npm run format:check`가 통과해야 한다. 세미콜론·작은따옴표 유지.
 - 백엔드: 입력 검증은 라우터 진입부에서 `fail(status, CODE, message)`. 동시성은 `updateMany(...).count` 검사나 Serializable 트랜잭션. DB 불변식은 Prisma 스키마 + 마이그레이션 SQL의 CHECK로 둔다. 마이그레이션 폴더 이름은 `YYYYMMDDHHMMSS_설명`.
 - 프런트: 디자인 템플릿 화면은 `DesignTemplate`/`TemplateSlots` + `useCallback` setup 패턴, 새 관리 화면은 `teacher.jsx`처럼 순수 React. 서버 호출은 `shared.jsx`의 `api()`. 상태를 템플릿 DOM에만 두지 말고 React 상태로 유지한다(템플릿은 재렌더 때 통째로 다시 그려진다).
 - 테스트는 `node:test` + `node:assert/strict`. 도메인 규칙은 DB 없는 단위 테스트, API는 `backend/test/integration.test.js`에 하위 테스트로 추가.

@@ -4,6 +4,7 @@ frontend/dist/
 backend/generated/
 frontend/src/design-templates.json
 frontend/src/design-icons.json
+frontend/src/design.css
 docs/
 output/
 outputs/
