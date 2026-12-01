@@ -1,15 +1,19 @@
 # main에 push하면 테스트·빌드를 통과한 커밋만 운영 서버(https://self-fit.choies.kr)에 배포한다.
+# main을 향한 PR에서는 테스트·빌드만 돌고 배포하지 않는다(deploy 작업의 if 조건).
 # 서버 쪽 동작은 deploy/server/self-fit-deploy, 처음 설정과 수동 배포는 deploy/README.md 참고.
 name: Deploy
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
+# 배포는 한 번에 하나씩 끝까지 진행한다. PR 검사는 PR마다 따로 돌고, 새 커밋이 오면 이전 검사를 취소한다.
 concurrency:
-  group: deploy-production
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pr-check-{0}', github.ref) || 'deploy-production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -54,6 +58,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - run: npm ci
+      - name: 코드 정렬 확인
+        run: npm run format:check
       - run: npm run db:generate --workspace backend
       - run: npm test
       - run: npm run build
@@ -61,7 +67,7 @@ jobs:
   deploy:
     name: 운영 서버 배포
     needs: test
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment:
