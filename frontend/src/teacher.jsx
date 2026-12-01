@@ -163,7 +163,8 @@ function Pick({ label, value, onChange, options }) {
             minWidth: '100%',
             zIndex: 15,
             boxShadow: 'var(--shadow-2)',
-            maxHeight: 280,
+            // 짧은 목록(체력등급 7개 등)은 창 높이와 관계없이 모두 보이게 하고, 반 목록처럼 긴 경우에만 스크롤한다.
+            maxHeight: 440,
             overflowY: 'auto',
           }}
         >
