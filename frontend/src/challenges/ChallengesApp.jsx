@@ -15,6 +15,7 @@ export default function ChallengesApp({ mode, path }) {
   const route = challengeRoute(path);
   if (!route?.id) return <ChallengeList mode={mode} />;
   if (route.id === 'new') return <ChallengeEditor key="new" mode={mode} />;
-  if (route.members && mode === 'web') return <MemberManager key={route.id} mode={mode} id={route.id} />;
+  if (route.members && mode === 'web')
+    return <MemberManager key={route.id} mode={mode} id={route.id} />;
   return <ChallengeEditor key={route.id} mode={mode} id={route.id} />;
 }

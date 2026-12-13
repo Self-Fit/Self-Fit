@@ -8,9 +8,20 @@ export const TEACHER = { id: 't-1', name: '검증 교사' };
 export const ME = 'u-10102';
 
 const student = (studentNumber, name, grade, classNumber, targetType, fitnessGrade = null) => ({
-  id: `u-${studentNumber}`, role: 'student', studentNumber, name, grade, classNumber, targetType,
-  fitnessGrade, fitnessGradeYear: fitnessGrade === null ? null : 2026, fitnessGradeSemester: fitnessGrade === null ? null : 2,
-  participating: targetType === 'required', mustChangePassword: false, lastLoginAt: null, createdAt: '2026-10-20T03:10:00.000Z',
+  id: `u-${studentNumber}`,
+  role: 'student',
+  studentNumber,
+  name,
+  grade,
+  classNumber,
+  targetType,
+  fitnessGrade,
+  fitnessGradeYear: fitnessGrade === null ? null : 2026,
+  fitnessGradeSemester: fitnessGrade === null ? null : 2,
+  participating: targetType === 'required',
+  mustChangePassword: false,
+  lastLoginAt: null,
+  createdAt: '2026-10-20T03:10:00.000Z',
 });
 
 const fixtureUsers = [...membersFixture.members, ...addFixture.added].map(member => member.user);
@@ -24,5 +35,6 @@ export const roster = [
   student('20102', '장우주', 2, 1, 'optional', 5),
   student('30101', '임채운', 3, 1, 'required', 2),
   student('30102', '강노을', 3, 1, 'optional'),
-].filter((user, index, all) => all.findIndex(other => other.id === user.id) === index)
+]
+  .filter((user, index, all) => all.findIndex(other => other.id === user.id) === index)
   .sort((a, b) => a.studentNumber.localeCompare(b.studentNumber));

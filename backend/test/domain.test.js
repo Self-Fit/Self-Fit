@@ -2,15 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
-  LEGACY_DUMBBELL_EXERCISES, LEGACY_WEEKS, activityDates, canWriteDate, dailyStatus, getWeekForDate, koreanDate,
-  reminderDecision, summarizeProgram, summarizeWeek, validateValue,
+  LEGACY_DUMBBELL_EXERCISES,
+  LEGACY_WEEKS,
+  activityDates,
+  canWriteDate,
+  dailyStatus,
+  getWeekForDate,
+  koreanDate,
+  reminderDecision,
+  summarizeProgram,
+  summarizeWeek,
+  validateValue,
 } from '../src/domain/index.js';
 
 const legacyWeek = number => LEGACY_WEEKS.find(week => week.week === number);
 const record = (date, value, extra = {}) => ({ date, value, ...extra });
 const participant = { participating: true, weekendReminder: true, reminderDates: [] };
-const recordsFromValues = (week, values) => values.map((value, index) => record(activityDates(LEGACY_WEEKS, week)[index], value));
-const dumbbell = (curl, squat = curl, row = curl) => ({ D12_CURL: curl, D12_SQUAT: squat, D12_ROW: row });
+const recordsFromValues = (week, values) =>
+  values.map((value, index) => record(activityDates(LEGACY_WEEKS, week)[index], value));
+const dumbbell = (curl, squat = curl, row = curl) => ({
+  D12_CURL: curl,
+  D12_SQUAT: squat,
+  D12_ROW: row,
+});
 
 test('the schedule contains exactly 82 distinct activity dates in the agreed 12 weeks', () => {
   const dates = activityDates(LEGACY_WEEKS);
@@ -28,8 +42,18 @@ test('the schedule contains exactly 82 distinct activity dates in the agreed 12 
 });
 
 test('trip, vacation, and final weekend never become activity dates', () => {
-  for (const date of ['2026-05-03', '2026-05-11', '2026-05-14', '2026-05-17',
-    '2026-07-13', '2026-07-15', '2026-08-10', '2026-08-16', '2026-09-05', '2026-09-06']) {
+  for (const date of [
+    '2026-05-03',
+    '2026-05-11',
+    '2026-05-14',
+    '2026-05-17',
+    '2026-07-13',
+    '2026-07-15',
+    '2026-08-10',
+    '2026-08-16',
+    '2026-09-05',
+    '2026-09-06',
+  ]) {
     assert.equal(getWeekForDate(LEGACY_WEEKS, date), null, date);
     assert.equal(canWriteDate(LEGACY_WEEKS, date, date), false, date);
   }
@@ -79,11 +103,14 @@ test('weekly metadata retains the existing colors and separates daily from weekl
   for (const weekNumber of [5, 7, 8, 9]) {
     assert.equal(LEGACY_WEEKS[weekNumber - 1].dailyTarget, null);
   }
-  assert.throws(() => { LEGACY_WEEKS[0].weeklyTarget = 1; }, TypeError);
+  assert.throws(() => {
+    LEGACY_WEEKS[0].weeklyTarget = 1;
+  }, TypeError);
 });
 
 test('walking accepts exactly six numeric bands without accepting an exact step count', () => {
-  for (let band = 0; band <= 5; band++) assert.equal(validateValue(legacyWeek(1), band).valid, true);
+  for (let band = 0; band <= 5; band++)
+    assert.equal(validateValue(legacyWeek(1), band).valid, true);
   for (const invalid of [-1, 6, 10000, 2.5, '5', true, NaN]) {
     assert.equal(validateValue(legacyWeek(1), invalid).valid, false);
   }
@@ -91,25 +118,42 @@ test('walking accepts exactly six numeric bands without accepting an exact step 
 
 test('checks require booleans, retaining false as a real submitted value', () => {
   for (const week of [2, 4, 6, 11]) {
-    assert.equal(validateValue(typeof week === 'number' ? legacyWeek(week) : week, true).valid, true);
-    assert.equal(validateValue(typeof week === 'number' ? legacyWeek(week) : week, false).valid, true);
+    assert.equal(
+      validateValue(typeof week === 'number' ? legacyWeek(week) : week, true).valid,
+      true,
+    );
+    assert.equal(
+      validateValue(typeof week === 'number' ? legacyWeek(week) : week, false).valid,
+      true,
+    );
     for (const invalid of [0, 1, '', 'false', null, undefined]) {
-      assert.equal(validateValue(typeof week === 'number' ? legacyWeek(week) : week, invalid).valid, false);
+      assert.equal(
+        validateValue(typeof week === 'number' ? legacyWeek(week) : week, invalid).valid,
+        false,
+      );
     }
   }
 });
 
 test('count values require nonnegative safe integers and preserve target overshoot', () => {
   for (const week of [3, 5, 7, 9, 10]) {
-    for (const value of [0, 1, 10000]) assert.equal(validateValue(typeof week === 'number' ? legacyWeek(week) : week, value).valid, true);
+    for (const value of [0, 1, 10000])
+      assert.equal(
+        validateValue(typeof week === 'number' ? legacyWeek(week) : week, value).valid,
+        true,
+      );
     for (const invalid of [-1, 0.1, Infinity, NaN, '200', true, Number.MAX_SAFE_INTEGER + 1]) {
-      assert.equal(validateValue(typeof week === 'number' ? legacyWeek(week) : week, invalid).valid, false);
+      assert.equal(
+        validateValue(typeof week === 'number' ? legacyWeek(week) : week, invalid).valid,
+        false,
+      );
     }
   }
 });
 
 test('distances permit finite nonnegative decimals without imposing an unapproved scale', () => {
-  for (const value of [0, 0.1, 0.1234567, 12.8]) assert.equal(validateValue(legacyWeek(8), value).valid, true);
+  for (const value of [0, 0.1, 0.1234567, 12.8])
+    assert.equal(validateValue(legacyWeek(8), value).valid, true);
   for (const value of [-0.1, Infinity, -Infinity, NaN, '1.5', false]) {
     assert.equal(validateValue(legacyWeek(8), value).valid, false);
   }
@@ -147,15 +191,28 @@ test('future, inactive, invalid, and missing days have separate display states',
 
 test('weekly-only numeric missions do not invent a daily pass or fail threshold', () => {
   for (const week of [5, 7, 8, 9]) {
-    assert.equal(dailyStatus(typeof week === 'number' ? legacyWeek(week) : week, 1, LEGACY_WEEKS[week - 1].startDate, '2026-10-20'), 'recorded');
-    const summary = summarizeWeek(typeof week === 'number' ? legacyWeek(week) : week, [record(LEGACY_WEEKS[week - 1].startDate, 1)]);
+    assert.equal(
+      dailyStatus(
+        typeof week === 'number' ? legacyWeek(week) : week,
+        1,
+        LEGACY_WEEKS[week - 1].startDate,
+        '2026-10-20',
+      ),
+      'recorded',
+    );
+    const summary = summarizeWeek(typeof week === 'number' ? legacyWeek(week) : week, [
+      record(LEGACY_WEEKS[week - 1].startDate, 1),
+    ]);
     assert.equal(summary.weekdayAchieved, null);
     assert.equal(summary.makeupDays, null);
   }
 });
 
 test('squats 350 weekday plus 150 weekend complete 500 with separate totals', () => {
-  const summary = summarizeWeek(legacyWeek(5), [record('2026-06-08', 350), record('2026-06-13', 150)]);
+  const summary = summarizeWeek(legacyWeek(5), [
+    record('2026-06-08', 350),
+    record('2026-06-13', 150),
+  ]);
   assert.equal(summary.weekdayTotal, 350);
   assert.equal(summary.weekendTotal, 150);
   assert.equal(summary.total, 500);
@@ -187,7 +244,10 @@ test('three stretching weekdays plus both weekend dates complete five days', () 
 });
 
 test('two stretching weekdays plus both weekend dates cannot manufacture a fifth day', () => {
-  const summary = summarizeWeek(legacyWeek(2), recordsFromValues(2, [true, true, null, null, null, true, true]));
+  const summary = summarizeWeek(
+    legacyWeek(2),
+    recordsFromValues(2, [true, true, null, null, null, true, true]),
+  );
   assert.equal(summary.total, 4);
   assert.equal(summary.makeupDays, 2);
   assert.equal(summary.complete, false);
@@ -195,7 +255,10 @@ test('two stretching weekdays plus both weekend dates cannot manufacture a fifth
 });
 
 test('extra completed weekend days remain in raw totals but are not unnecessary makeup', () => {
-  const summary = summarizeWeek(legacyWeek(2), recordsFromValues(2, [true, true, true, true, true, true, true]));
+  const summary = summarizeWeek(
+    legacyWeek(2),
+    recordsFromValues(2, [true, true, true, true, true, true, true]),
+  );
   assert.equal(summary.weekdayTotal, 5);
   assert.equal(summary.weekendTotal, 2);
   assert.equal(summary.total, 7);
@@ -203,7 +266,10 @@ test('extra completed weekend days remain in raw totals but are not unnecessary 
   assert.equal(summary.creditedDays, 5);
   assert.equal(summary.progress, 1);
   assert.equal(summary.excess, 2);
-  const fourWeekdays = summarizeWeek(legacyWeek(2), recordsFromValues(2, [true, true, true, true, null, true, true]));
+  const fourWeekdays = summarizeWeek(
+    legacyWeek(2),
+    recordsFromValues(2, [true, true, true, true, null, true, true]),
+  );
   assert.equal(fourWeekdays.makeupDays, 1);
 });
 
@@ -216,10 +282,16 @@ test('walking cannot combine below-target bands across days into a completed day
 });
 
 test('same-day changes replace the prior total instead of adding both totals', () => {
-  const summary = summarizeWeek(legacyWeek(5), [record('2026-06-08', 100), record('2026-06-08', 130)]);
+  const summary = summarizeWeek(legacyWeek(5), [
+    record('2026-06-08', 100),
+    record('2026-06-08', 130),
+  ]);
   assert.equal(summary.total, 130);
   assert.equal(summary.recordedDays, 1);
-  const checks = summarizeWeek(legacyWeek(2), [record('2026-05-23', true), record('2026-05-23', true)]);
+  const checks = summarizeWeek(legacyWeek(2), [
+    record('2026-05-23', true),
+    record('2026-05-23', true),
+  ]);
   assert.equal(checks.weekendAchieved, 1);
 });
 
@@ -247,19 +319,29 @@ test('subtarget and excess distances stay exact enough for remaining/excess disp
 test('numeric weekly targets can be reached in one day without minimum activity-day count', () => {
   for (const week of [3, 5, 7, 8, 9, 10]) {
     const definition = LEGACY_WEEKS[week - 1];
-    assert.equal(summarizeWeek(typeof week === 'number' ? legacyWeek(week) : week, [record(definition.startDate, definition.weeklyTarget)]).complete, true);
+    assert.equal(
+      summarizeWeek(typeof week === 'number' ? legacyWeek(week) : week, [
+        record(definition.startDate, definition.weeklyTarget),
+      ]).complete,
+      true,
+    );
   }
 });
 
 test('no attachments and failed uploads cannot cancel saved exercise completion', () => {
   const plain = record('2026-06-08', 500);
   const uploadFailure = { ...plain, attachments: [{ status: 'failed' }] };
-  assert.deepEqual(summarizeWeek(legacyWeek(5), [plain]), summarizeWeek(legacyWeek(5), [uploadFailure]));
+  assert.deepEqual(
+    summarizeWeek(legacyWeek(5), [plain]),
+    summarizeWeek(legacyWeek(5), [uploadFailure]),
+  );
   assert.equal(summarizeWeek(legacyWeek(5), [uploadFailure]).complete, true);
 });
 
 test('pending corrections do not count requested values; approved effective values recalculate', () => {
-  const pending = record('2026-06-08', 450, { correction: { status: 'pending', proposedValue: 500 } });
+  const pending = record('2026-06-08', 450, {
+    correction: { status: 'pending', proposedValue: 500 },
+  });
   assert.equal(summarizeWeek(legacyWeek(5), [pending]).complete, false);
   const approved = { ...pending, value: 500, correction: { status: 'approved', oldValue: 450 } };
   assert.equal(summarizeWeek(legacyWeek(5), [approved]).complete, true);
@@ -268,9 +350,19 @@ test('pending corrections do not count requested values; approved effective valu
 });
 
 test('out-of-week records are ignored while invalid present values fail visibly', () => {
-  assert.equal(summarizeWeek(legacyWeek(5), [record('2026-06-01', 500), record('2026-06-08', 100)]).total, 100);
+  assert.equal(
+    summarizeWeek(legacyWeek(5), [record('2026-06-01', 500), record('2026-06-08', 100)]).total,
+    100,
+  );
   assert.throws(() => summarizeWeek(legacyWeek(5), [record('2026-06-08', -1)]), TypeError);
-  assert.throws(() => summarizeWeek(legacyWeek(5), [record('2026-06-08', Number.MAX_SAFE_INTEGER), record('2026-06-09', 1)]), RangeError);
+  assert.throws(
+    () =>
+      summarizeWeek(legacyWeek(5), [
+        record('2026-06-08', Number.MAX_SAFE_INTEGER),
+        record('2026-06-09', 1),
+      ]),
+    RangeError,
+  );
 });
 
 test('dumbbell metadata fixes all three daily exercises and three qualifying days', () => {
@@ -282,26 +374,54 @@ test('dumbbell metadata fixes all three daily exercises and three qualifying day
   assert.equal(week.dailyTarget, 3);
   assert.equal(week.dailyUnit, '종목');
   assert.equal(week.exercises, LEGACY_DUMBBELL_EXERCISES);
-  assert.deepEqual(LEGACY_DUMBBELL_EXERCISES.map(({ id }) => id), ['D12_CURL', 'D12_SQUAT', 'D12_ROW']);
-  assert.ok(LEGACY_DUMBBELL_EXERCISES.every(({ repetitions, targetSets }) => repetitions === 10 && targetSets === 2));
+  assert.deepEqual(
+    LEGACY_DUMBBELL_EXERCISES.map(({ id }) => id),
+    ['D12_CURL', 'D12_SQUAT', 'D12_ROW'],
+  );
+  assert.ok(
+    LEGACY_DUMBBELL_EXERCISES.every(
+      ({ repetitions, targetSets }) => repetitions === 10 && targetSets === 2,
+    ),
+  );
   assert.equal(LEGACY_DUMBBELL_EXERCISES[0].sideRule, '좌우 각각 10회 = 1세트');
   assert.equal(LEGACY_DUMBBELL_EXERCISES[1].sideRule, '전체 10회 = 1세트');
-  assert.throws(() => { LEGACY_DUMBBELL_EXERCISES[0].targetSets = 1; }, TypeError);
+  assert.throws(() => {
+    LEGACY_DUMBBELL_EXERCISES[0].targetSets = 1;
+  }, TypeError);
   assert.throws(() => LEGACY_DUMBBELL_EXERCISES.push({}), TypeError);
 });
 
 test('dumbbell values preserve partial blanks, explicit zero and overshoot with exactly three keys', () => {
-  for (const value of [dumbbell(0), dumbbell(null, 0, null), dumbbell(2, null, 3), dumbbell(3), dumbbell(Number.MAX_SAFE_INTEGER)]) {
+  for (const value of [
+    dumbbell(0),
+    dumbbell(null, 0, null),
+    dumbbell(2, null, 3),
+    dumbbell(3),
+    dumbbell(Number.MAX_SAFE_INTEGER),
+  ]) {
     const before = structuredClone(value);
     assert.equal(validateValue(legacyWeek(12), value).valid, true);
     assert.deepEqual(value, before);
   }
-  for (const value of [null, undefined, dumbbell(null)]) assert.equal(validateValue(legacyWeek(12), value).code, 'missing_value');
-  for (const value of [0, false, [], {}, { D12_CURL: 2, D12_SQUAT: 2 }, { ...dumbbell(2), extra: 1 }, { press: 1 }, new Date()]) {
+  for (const value of [null, undefined, dumbbell(null)])
+    assert.equal(validateValue(legacyWeek(12), value).code, 'missing_value');
+  for (const value of [
+    0,
+    false,
+    [],
+    {},
+    { D12_CURL: 2, D12_SQUAT: 2 },
+    { ...dumbbell(2), extra: 1 },
+    { press: 1 },
+    new Date(),
+  ]) {
     assert.equal(validateValue(legacyWeek(12), value).code, 'invalid_dumbbell');
   }
   for (const value of [-1, 1.5, '2', true, undefined, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
-    assert.equal(validateValue(legacyWeek(12), { ...dumbbell(2), D12_SQUAT: value }).code, 'invalid_sets');
+    assert.equal(
+      validateValue(legacyWeek(12), { ...dumbbell(2), D12_SQUAT: value }).code,
+      'invalid_sets',
+    );
   }
 });
 
@@ -317,14 +437,23 @@ test('dumbbell missing, all-zero, partially submitted and achieved days remain d
   assert.equal(status(dumbbell(3)), 'achieved');
   assert.equal(status({ ...dumbbell(2), invalid: 0 }), 'invalid');
   assert.equal(dailyStatus(legacyWeek(12), dumbbell(2), '2026-09-01', '2026-08-31'), 'future');
-  const summary = summarizeWeek(legacyWeek(12), recordsFromValues(12, [dumbbell(null), dumbbell(0), dumbbell(2, null, null)]));
+  const summary = summarizeWeek(
+    legacyWeek(12),
+    recordsFromValues(12, [dumbbell(null), dumbbell(0), dumbbell(2, null, null)]),
+  );
   assert.equal(summary.recordedDays, 2);
   assert.equal(summary.missingDays, 3);
   assert.equal(summary.total, 0);
 });
 
 test('dumbbell completion requires all three exercises on each of three separate days', () => {
-  const records = recordsFromValues(12, [dumbbell(3), dumbbell(2), dumbbell(2, 2, 1), dumbbell(0), dumbbell(null)]);
+  const records = recordsFromValues(12, [
+    dumbbell(3),
+    dumbbell(2),
+    dumbbell(2, 2, 1),
+    dumbbell(0),
+    dumbbell(null),
+  ]);
   const before = summarizeWeek(legacyWeek(12), records);
   assert.equal(before.total, 2);
   assert.equal(before.weekdayTotal, 2);
@@ -345,23 +474,35 @@ test('dumbbell completion requires all three exercises on each of three separate
 
 test('excess dumbbell sets never compensate another exercise or a different day', () => {
   const high = Number.MAX_SAFE_INTEGER;
-  const separated = recordsFromValues(12, [dumbbell(high, null, null), dumbbell(null, high, null), dumbbell(null, null, high)]);
+  const separated = recordsFromValues(12, [
+    dumbbell(high, null, null),
+    dumbbell(null, high, null),
+    dumbbell(null, null, high),
+  ]);
   assert.equal(summarizeWeek(legacyWeek(12), separated).total, 0);
   const oneDay = summarizeWeek(legacyWeek(12), recordsFromValues(12, [dumbbell(high)]));
   assert.equal(oneDay.total, 1);
   assert.equal(oneDay.remaining, 2);
-  const full = summarizeWeek(legacyWeek(12), [...recordsFromValues(12, Array(5).fill(dumbbell(high))), record('2026-09-05', dumbbell(high))]);
+  const full = summarizeWeek(legacyWeek(12), [
+    ...recordsFromValues(12, Array(5).fill(dumbbell(high))),
+    record('2026-09-05', dumbbell(high)),
+  ]);
   assert.equal(full.total, 5);
   assert.equal(full.excess, 2);
   assert.equal(full.recordedDays, 5);
   assert.equal(full.complete, true);
   assert.equal(full.progress, 1);
-  assert.throws(() => summarizeWeek(legacyWeek(12), [record('2026-08-31', dumbbell(2, -1, 2))]), TypeError);
+  assert.throws(
+    () => summarizeWeek(legacyWeek(12), [record('2026-08-31', dumbbell(2, -1, 2))]),
+    TypeError,
+  );
 });
 
 test('eleven completed weeks remain 11/12 until dumbbell reaches three qualifying days', () => {
-  const records = LEGACY_WEEKS.filter((week) => week.week < 12).flatMap((week) => {
-    const values = Array(5).fill(week.inputType === 'walking' ? 5 : week.inputType === 'check' ? true : week.weeklyTarget / 5);
+  const records = LEGACY_WEEKS.filter(week => week.week < 12).flatMap(week => {
+    const values = Array(5).fill(
+      week.inputType === 'walking' ? 5 : week.inputType === 'check' ? true : week.weeklyTarget / 5,
+    );
     return recordsFromValues(week, values);
   });
   const summary = summarizeProgram(LEGACY_WEEKS, records);
@@ -372,7 +513,10 @@ test('eleven completed weeks remain 11/12 until dumbbell reaches three qualifyin
   assert.equal(summary.status, 'incomplete');
   assert.deepEqual(summary.pendingWeeks, []);
   assert.equal('totalExercise' in summary, false);
-  const full = summarizeProgram(LEGACY_WEEKS, [...records, ...recordsFromValues(12, Array(3).fill(dumbbell(2)))]);
+  const full = summarizeProgram(LEGACY_WEEKS, [
+    ...records,
+    ...recordsFromValues(12, Array(3).fill(dumbbell(2))),
+  ]);
   assert.equal(full.completedWeeks, 12);
   assert.equal(full.progress, 1);
   assert.equal(full.complete, true);
@@ -380,8 +524,14 @@ test('eleven completed weeks remain 11/12 until dumbbell reaches three qualifyin
 });
 
 test('reminders require an actual participant and an active settled date', () => {
-  assert.equal(reminderDecision(LEGACY_WEEKS, { participating: false }, [], '2026-06-08').reason, 'not_participant');
-  assert.equal(reminderDecision(LEGACY_WEEKS, { targetType: 'required' }, [], '2026-06-08').send, false);
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, { participating: false }, [], '2026-06-08').reason,
+    'not_participant',
+  );
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, { targetType: 'required' }, [], '2026-06-08').send,
+    false,
+  );
   for (const date of ['2026-05-11', '2026-07-13', '2026-08-16', '2026-09-05', '2026-10-20']) {
     assert.equal(reminderDecision(LEGACY_WEEKS, participant, [], date).send, false);
   }
@@ -389,26 +539,68 @@ test('reminders require an actual participant and an active settled date', () =>
 });
 
 test('dumbbell reminders use current-day three-exercise attainment and stop after three complete days', () => {
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, recordsFromValues(12, [dumbbell(null)]), '2026-08-31').reason, 'missing');
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, recordsFromValues(12, [dumbbell(0)]), '2026-08-31').reason, 'daily_target_unmet');
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, recordsFromValues(12, [dumbbell(2, null, 3)]), '2026-08-31').reason, 'daily_target_unmet');
+  assert.equal(
+    reminderDecision(
+      LEGACY_WEEKS,
+      participant,
+      recordsFromValues(12, [dumbbell(null)]),
+      '2026-08-31',
+    ).reason,
+    'missing',
+  );
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, participant, recordsFromValues(12, [dumbbell(0)]), '2026-08-31')
+      .reason,
+    'daily_target_unmet',
+  );
+  assert.equal(
+    reminderDecision(
+      LEGACY_WEEKS,
+      participant,
+      recordsFromValues(12, [dumbbell(2, null, 3)]),
+      '2026-08-31',
+    ).reason,
+    'daily_target_unmet',
+  );
   const records = recordsFromValues(12, [dumbbell(3), dumbbell(2), dumbbell(2)]);
   const firstDay = reminderDecision(LEGACY_WEEKS, participant, records, '2026-08-31');
   assert.equal(firstDay.reason, 'daily_target_met');
   assert.equal(firstDay.send, false);
   assert.equal(firstDay.remaining, 2);
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, records, '2026-09-03').reason, 'week_complete');
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, records, '2026-09-05').reason, 'inactive');
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, participant, records, '2026-09-03').reason,
+    'week_complete',
+  );
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, participant, records, '2026-09-05').reason,
+    'inactive',
+  );
 });
 
 test('weekly completion takes priority over missing today or daily goal failure', () => {
   const records = [record('2026-05-25', 1000)];
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, records, '2026-05-26').reason, 'week_complete');
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, [...records, record('2026-05-26', 150)], '2026-05-26').send, false);
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, participant, records, '2026-05-26').reason,
+    'week_complete',
+  );
+  assert.equal(
+    reminderDecision(
+      LEGACY_WEEKS,
+      participant,
+      [...records, record('2026-05-26', 150)],
+      '2026-05-26',
+    ).send,
+    false,
+  );
 });
 
 test('weekly-only targets remind about remaining weekly quantity even after todays submission', () => {
-  const decision = reminderDecision(LEGACY_WEEKS, participant, [record('2026-06-08', 100)], '2026-06-08');
+  const decision = reminderDecision(
+    LEGACY_WEEKS,
+    participant,
+    [record('2026-06-08', 100)],
+    '2026-06-08',
+  );
   assert.equal(decision.send, true);
   assert.equal(decision.reason, 'weekly_target_unmet');
   assert.equal(decision.remaining, 400);
@@ -416,14 +608,29 @@ test('weekly-only targets remind about remaining weekly quantity even after toda
 
 test('missing and explicit shortfall both qualify once, while daily attainment does not', () => {
   assert.equal(reminderDecision(LEGACY_WEEKS, participant, [], '2026-06-01').reason, 'missing');
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, [record('2026-06-01', false)], '2026-06-01').reason, 'daily_target_unmet');
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, [record('2026-05-25', 150)], '2026-05-25').reason, 'daily_target_unmet');
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, [record('2026-05-25', 200)], '2026-05-25').send, false);
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, [record('2026-05-04', 0)], '2026-05-04').reason, 'daily_target_unmet');
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, participant, [record('2026-06-01', false)], '2026-06-01').reason,
+    'daily_target_unmet',
+  );
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, participant, [record('2026-05-25', 150)], '2026-05-25').reason,
+    'daily_target_unmet',
+  );
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, participant, [record('2026-05-25', 200)], '2026-05-25').send,
+    false,
+  );
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, participant, [record('2026-05-04', 0)], '2026-05-04').reason,
+    'daily_target_unmet',
+  );
 });
 
 test('weekend reminders default off and respect the opt-in setting', () => {
-  assert.equal(reminderDecision(LEGACY_WEEKS, { participating: true }, [], '2026-05-23').reason, 'weekend_disabled');
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, { participating: true }, [], '2026-05-23').reason,
+    'weekend_disabled',
+  );
   assert.equal(reminderDecision(LEGACY_WEEKS, participant, [], '2026-05-23').send, true);
 });
 
@@ -439,7 +646,10 @@ test('a completed Saturday cannot be asked for a second makeup day on the same d
 test('already-sent daily reminders suppress duplicates independently of A/B condition', () => {
   const user = { ...participant, reminderDates: ['2026-06-08'] };
   assert.equal(reminderDecision(LEGACY_WEEKS, user, [], '2026-06-08').reason, 'already_sent');
-  assert.equal(reminderDecision(LEGACY_WEEKS, user, [record('2026-06-08', 100)], '2026-06-08').send, false);
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, user, [record('2026-06-08', 100)], '2026-06-08').send,
+    false,
+  );
 });
 
 test('push permission and attachment failures do not govern in-app reminder eligibility', () => {
@@ -451,32 +661,78 @@ test('push permission and attachment failures do not govern in-app reminder elig
 });
 
 test('a future record does not suppress a reminder before that activity occurs', () => {
-  assert.equal(reminderDecision(LEGACY_WEEKS, participant, [record('2026-06-12', 500)], '2026-06-08').reason, 'missing');
+  assert.equal(
+    reminderDecision(LEGACY_WEEKS, participant, [record('2026-06-12', 500)], '2026-06-08').reason,
+    'missing',
+  );
 });
 
 // Captured from the original pre-challenge domain implementation before its
 // signatures were changed. These synthetic records contain no student data.
 const legacyBaselines = [
-  { completedWeeks: 4, totals: [1, 3, 1140, 4, 1020, 3, 900, 2.1, 1260, 1200, 3, 1], sha256: '3e5cb6ee06ed19718efdee8fe05bc13978d99bd21ef5e125bfa746900626e73e' },
-  { completedWeeks: 4, totals: [0, 3, 960, 4, 1260, 4, 1200, 1.9, 1080, 1020, 3, 1], sha256: 'aae3eb37854ea34685ab1dc4ece28bfcab4015b4891be4766042176d8e1bcd01' },
-  { completedWeeks: 4, totals: [1, 4, 1260, 3, 1140, 4, 1020, 1.6, 900, 1260, 4, 2], sha256: '47f056b73d53bfbdcde6def651b0e13ceba4ea176137010a3c9f148be029e7c2' },
-  { completedWeeks: 5, totals: [1, 3, 1080, 3, 960, 4, 1260, 2.1, 1200, 1140, 4, 1], sha256: '9473560f83e6b9b8a799708ef5b50d5fcd80f548cf91276a4bb2c66063f9f586' },
+  {
+    completedWeeks: 4,
+    totals: [1, 3, 1140, 4, 1020, 3, 900, 2.1, 1260, 1200, 3, 1],
+    sha256: '3e5cb6ee06ed19718efdee8fe05bc13978d99bd21ef5e125bfa746900626e73e',
+  },
+  {
+    completedWeeks: 4,
+    totals: [0, 3, 960, 4, 1260, 4, 1200, 1.9, 1080, 1020, 3, 1],
+    sha256: 'aae3eb37854ea34685ab1dc4ece28bfcab4015b4891be4766042176d8e1bcd01',
+  },
+  {
+    completedWeeks: 4,
+    totals: [1, 4, 1260, 3, 1140, 4, 1020, 1.6, 900, 1260, 4, 2],
+    sha256: '47f056b73d53bfbdcde6def651b0e13ceba4ea176137010a3c9f148be029e7c2',
+  },
+  {
+    completedWeeks: 5,
+    totals: [1, 3, 1080, 3, 960, 4, 1260, 2.1, 1200, 1140, 4, 1],
+    sha256: '9473560f83e6b9b8a799708ef5b50d5fcd80f548cf91276a4bb2c66063f9f586',
+  },
 ];
 test('legacy summaries, all daily statuses and all reminders equal the captured pre-challenge baseline', () => {
   for (const [variant, baseline] of legacyBaselines.entries()) {
-    const records = LEGACY_WEEKS.flatMap(week => activityDates(LEGACY_WEEKS, week).flatMap((date, day) => {
-      const n = (variant * 3 + week.week + day) % 8;
-      const value = n === 0 ? null : week.inputType === 'walking' ? [0, 2, 4, 5][n % 4]
-        : week.inputType === 'check' ? n % 3 !== 0 : week.inputType === 'dumbbell'
-          ? { D12_CURL: n % 4, D12_SQUAT: n === 2 ? null : n % 4, D12_ROW: n % 4 }
-          : week.inputType === 'distance' ? n / 10 : n * 60;
-      return n === 7 ? [] : [{ date, value }];
-    }));
+    const records = LEGACY_WEEKS.flatMap(week =>
+      activityDates(LEGACY_WEEKS, week).flatMap((date, day) => {
+        const n = (variant * 3 + week.week + day) % 8;
+        const value =
+          n === 0
+            ? null
+            : week.inputType === 'walking'
+              ? [0, 2, 4, 5][n % 4]
+              : week.inputType === 'check'
+                ? n % 3 !== 0
+                : week.inputType === 'dumbbell'
+                  ? { D12_CURL: n % 4, D12_SQUAT: n === 2 ? null : n % 4, D12_ROW: n % 4 }
+                  : week.inputType === 'distance'
+                    ? n / 10
+                    : n * 60;
+        return n === 7 ? [] : [{ date, value }];
+      }),
+    );
     const summary = summarizeProgram(LEGACY_WEEKS, records);
-    const daily = LEGACY_WEEKS.flatMap(week => activityDates(LEGACY_WEEKS, week).map(date => dailyStatus(typeof week === 'number' ? legacyWeek(week) : week, records.find(r => r.date === date)?.value, date, '2026-10-20')));
-    const reminders = activityDates(LEGACY_WEEKS).map(date => reminderDecision(LEGACY_WEEKS, { participating: true, weekendReminder: true }, records, date));
+    const daily = LEGACY_WEEKS.flatMap(week =>
+      activityDates(LEGACY_WEEKS, week).map(date =>
+        dailyStatus(
+          typeof week === 'number' ? legacyWeek(week) : week,
+          records.find(r => r.date === date)?.value,
+          date,
+          '2026-10-20',
+        ),
+      ),
+    );
+    const reminders = activityDates(LEGACY_WEEKS).map(date =>
+      reminderDecision(LEGACY_WEEKS, { participating: true, weekendReminder: true }, records, date),
+    );
     assert.equal(summary.completedWeeks, baseline.completedWeeks);
-    assert.deepEqual(summary.weeks.map(week => week.total), baseline.totals);
-    assert.equal(createHash('sha256').update(JSON.stringify({ summary, daily, reminders })).digest('hex'), baseline.sha256);
+    assert.deepEqual(
+      summary.weeks.map(week => week.total),
+      baseline.totals,
+    );
+    assert.equal(
+      createHash('sha256').update(JSON.stringify({ summary, daily, reminders })).digest('hex'),
+      baseline.sha256,
+    );
   }
 });

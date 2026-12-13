@@ -3,8 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "workspaces": ["frontend", "backend"],
-  "engines": { "node": ">=22.12.0" },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "db:start": "node scripts/db.mjs start",
@@ -12,6 +17,11 @@
     "db:status": "node scripts/db.mjs status",
     "build": "npm run build --workspace frontend",
     "test": "npm run test --workspace backend && npm run test --workspace frontend",
-    "setup": "node scripts/db.mjs start && node scripts/setup-password-vault.mjs && npm run db:generate --workspace backend && npm run db:deploy --workspace backend"
+    "setup": "node scripts/db.mjs start && node scripts/setup-password-vault.mjs && npm run db:generate --workspace backend && npm run db:deploy --workspace backend",
+    "format": "prettier --write \"{frontend,backend,scripts}/**/*.{js,jsx,mjs,css}\" \"frontend/index.html\" \"frontend/vite.config.js\"",
+    "format:check": "prettier --check \"{frontend,backend,scripts}/**/*.{js,jsx,mjs,css}\" \"frontend/index.html\" \"frontend/vite.config.js\""
+  },
+  "devDependencies": {
+    "prettier": "3.6.2"
   }
 }
