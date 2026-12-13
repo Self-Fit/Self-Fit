@@ -559,7 +559,7 @@ function Credentials({ items, onClose, error }) {
     </Modal>
   );
 }
-function StudentForm({ student, onClose, onSaved }) {
+function StudentForm({ student, onClose, onSaved, onDeleted }) {
   const [form, setForm] = useState({
     studentNumber: student?.studentNumber || '',
     name: student?.name || '',
@@ -568,8 +568,54 @@ function StudentForm({ student, onClose, onSaved }) {
     targetType: student?.targetType || 'optional',
   });
   const [error, setError] = useState(null),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [confirming, setConfirming] = useState(false);
   const lock = useRef(false);
+  async function remove() {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/teacher/students/${encodeURIComponent(student.id)}`, { method: 'DELETE' });
+      onDeleted(student);
+    } catch (err) {
+      setError(err);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  function cancelDelete() {
+    setConfirming(false);
+    setError(null);
+  }
+  if (confirming)
+    return (
+      <Modal
+        title="학생을 삭제할까요?"
+        onClose={busy ? undefined : cancelDelete}
+        footer={
+          <>
+            <button className="btn secondary" disabled={busy} onClick={cancelDelete}>
+              취소
+            </button>
+            <button className="btn danger" disabled={busy} onClick={remove}>
+              {busy ? '삭제 중…' : '삭제'}
+            </button>
+          </>
+        }
+      >
+        <p className="fs14 t2 mt12">
+          <b>{student.name}</b> ({student.studentNumber}) 학생의 계정과 챌린지 참여 정보가 삭제되고
+          되돌릴 수 없어요.
+        </p>
+        <p className="fs13 muted mt8">
+          운동 기록이나 가져온 원본 자료가 있는 학생은 기록 보존을 위해 삭제할 수 없어요.
+        </p>
+        {error && <ErrorNotice error={error} />}
+      </Modal>
+    );
   const change = (key, value) => setForm(old => ({ ...old, [key]: value }));
   async function submit(e) {
     e.preventDefault();
@@ -688,6 +734,20 @@ function StudentForm({ student, onClose, onSaved }) {
             {busy ? '저장 중…' : student ? '저장' : '등록'}
           </button>
         </div>
+        {student && onDeleted && (
+          <button
+            type="button"
+            className="btn ghost sm"
+            style={{ alignSelf: 'center', color: 'var(--red)' }}
+            disabled={busy}
+            onClick={() => {
+              setError(null);
+              setConfirming(true);
+            }}
+          >
+            학생 삭제
+          </button>
+        )}
       </form>
     </Modal>
   );
@@ -1173,6 +1233,11 @@ function Roster({ mode }) {
           student={dialog === 'add' ? null : dialog}
           onClose={() => setDialog(null)}
           onSaved={saved}
+          onDeleted={removed => {
+            setDialog(null);
+            setSelected(old => old.filter(id => id !== removed.id));
+            setRevision(v => v + 1);
+          }}
         />
       )}{' '}
       {dialog === 'import' && <ImportRoster onClose={() => setDialog(null)} onSaved={saved} />}{' '}
@@ -2191,6 +2256,7 @@ function StudentDetail({ mode, id }) {
             setDialog(null);
             setRevision(v => v + 1);
           }}
+          onDeleted={() => navigate('/' + mode + '/admin/students')}
         />
       )}
       {dialog === 'reset' && (
